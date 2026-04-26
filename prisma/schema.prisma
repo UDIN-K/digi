@@ -1,0 +1,84 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String?   @unique
+  emailVerified DateTime?
+  image         String?
+  password      String?
+  role          Role      @default(USER)
+  balance       Float     @default(0)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  products      Product[]
+  orders        Order[]   @relation("Buyer")
+  sales         Order[]   @relation("Seller")
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+model Category {
+  id          String    @id @default(cuid())
+  name        String    @unique
+  icon        String?
+  description String?
+  products    Product[]
+}
+
+model Product {
+  id          String   @id @default(cuid())
+  title       String
+  description String
+  price       Float
+  image       String?
+  game        String
+  categoryId  String
+  sellerId    String
+  status      ProductStatus @default(AVAILABLE)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  category    Category @relation(fields: [categoryId], references: [id])
+  seller      User     @relation(fields: [sellerId], references: [id])
+  orders      Order[]
+}
+
+enum ProductStatus {
+  AVAILABLE
+  SOLD
+  HIDDEN
+}
+
+model Order {
+  id        String      @id @default(cuid())
+  productId String
+  buyerId   String
+  sellerId  String
+  amount    Float
+  status    OrderStatus @default(PENDING)
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+
+  product   Product     @relation(fields: [productId], references: [id])
+  buyer     User        @relation("Buyer", fields: [buyerId], references: [id])
+  seller    User        @relation("Seller", fields: [sellerId], references: [id])
+}
+
+enum OrderStatus {
+  PENDING
+  SUCCESS
+  CANCELLED
+  REFUNDED
+}
